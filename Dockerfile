@@ -16,4 +16,8 @@ FROM ubuntu:latest
 COPY --from=builder /tronetl/tronetl /usr/local/bin/
 WORKDIR /workspace
 
+# ←←← ADD THESE LINES
+ENV TRON_FULL_NODE_URL="http://host.docker.internal:50545"
+ENV TRON_SOLIDITY_NODE_URL="http://host.docker.internal:50555"
+
 ENTRYPOINT ["tronetl"]

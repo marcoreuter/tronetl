@@ -58,6 +58,9 @@ func main() {
 	tokensOutput := cmdAddrDetails.String("tokens-output", "tokens.csv", "the CSV file for token contract detail outputs, use - to omit")
 	addrWorkers := cmdAddrDetails.Uint("workers", 0, "the count of the workers in parallel")
 	cmdAddrDetails.AddFlagSet(nodeConfigs)
+	cmdContractAddrs := pflag.NewFlagSet("export_contract_addresses", pflag.ExitOnError)
+	contractAddrsOutput := cmdContractAddrs.String("contracts-output", "contract_addresses.csv", "the CSV file for contract addresses outputs, use - to omit")
+	cmdContractAddrs.AddFlagSet(defaults)
 
 	exportBlocksAndTransactionsCmd := &cobra.Command{
 		Use:   "export_blocks_and_transactions",
@@ -146,45 +149,70 @@ func main() {
 	exportTokenTransfersCmd.Flags().AddFlagSet(cmdTokenTf)
 
 	exportAddressDetailsCmd := &cobra.Command{
-		Use:   "export_address_details",
-		Short: "export the addresses' type and smart contract related details (require T-address format)",
-		Run: func(cmd *cobra.Command, args []string) {
-			var err error
+			Use:   "export_address_details",
+			Short: "export the addresses' type and smart contract related details (require T-address format)",
+			Run: func(cmd *cobra.Command, args []string) {
+				var err error
 
-			options := &ExportAddressDetailsOptions{
-				ProviderURI: *providerURI,
+				options := &ExportAddressDetailsOptions{
+					ProviderURI: *providerURI,
 
-				Addresses: *addrs,
-			}
+					Addresses: *addrs,
+				}
 
-			if *addrsSource != "" && *addrsSource != "-" {
-				options.addrSource, err = os.Open(*addrsSource)
-				chk(err)
-			}
+				if *addrsSource != "" && *addrsSource != "-" {
+					options.addrSource, err = os.Open(*addrsSource)
+					chk(err)
+				}
 
-			if *accountsOutput != "-" {
-				options.accountsOutput, err = os.Create(*accountsOutput)
-				chk(err)
-			}
+				if *accountsOutput != "-" {
+					options.accountsOutput, err = os.Create(*accountsOutput)
+					chk(err)
+				}
 
-			if *contractsOutput != "-" {
-				options.contractsOutput, err = os.Create(*contractsOutput)
-				chk(err)
-			}
+				if *contractsOutput != "-" {
+					options.contractsOutput, err = os.Create(*contractsOutput)
+					chk(err)
+				}
 
-			if *tokensOutput != "-" {
-				options.tokensOutput, err = os.Create(*tokensOutput)
-				chk(err)
-			}
+				if *tokensOutput != "-" {
+					options.tokensOutput, err = os.Create(*tokensOutput)
+					chk(err)
+				}
 
-			if *addrWorkers == 0 {
-				ExportAddressDetails(options)
-			} else {
-				ExportAddressDetailsWithWorkers(options, *addrWorkers)
-			}
-		},
+				if *addrWorkers == 0 {
+					ExportAddressDetails(options)
+				} else {
+					ExportAddressDetailsWithWorkers(options, *addrWorkers)
+				}
+			},
+		}
+		exportAddressDetailsCmd.Flags().AddFlagSet(cmdAddrDetails)
+		
+		exportContractAddressesCmd := &cobra.Command{
+	    Use:   "export_contract_addresses",
+	    Short: "export all smart contract creation addresses (external and internal)",
+	    Run: func(cmd *cobra.Command, args []string) {
+		var err error
+		options := &ExportContractAddressesOptions{
+		    ProviderURI:    *providerURI,
+		    StartBlock:     *startBlock,
+		    EndBlock:       *endBlock,
+		    StartTimestamp: *startTimestamp,
+		    EndTimestamp:   *endTimestamp,
+		}
+		if *contractAddrsOutput != "-" {
+		    options.contractsOutput, err = os.Create(*contractAddrsOutput)
+		    chk(err)
+		}
+		if *workers == 0 {
+		    ExportContractAddresses(options)
+		} else {
+		    ExportContractAddressesWithWorkers(options, *workers)
+		}
+	    },
 	}
-	exportAddressDetailsCmd.Flags().AddFlagSet(cmdAddrDetails)
+	exportContractAddressesCmd.Flags().AddFlagSet(cmdContractAddrs)
 
 	serverCmd := &cobra.Command{
 		Use:   "server",
@@ -264,6 +292,7 @@ func main() {
 		exportBlocksAndTransactionsCmd,
 		exportTokenTransfersCmd,
 		exportAddressDetailsCmd,
+		exportContractAddressesCmd,  // <-- Add this line
 		serverCmd,
 	)
 
