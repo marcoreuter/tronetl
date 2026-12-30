@@ -20,8 +20,17 @@ type TronClient struct {
 }
 
 // Shared HTTP client; keep timeout tight to avoid hanging when nodes are unresponsive.
+// Go's default transport keeps only 2 idle connections per host, so with many workers almost
+// every request opened a new TCP connection (thousands per second), and java-tron reset them
+// ("connection reset by peer"). Keep enough idle connections for all workers to reuse.
 var httpClient = &http.Client{
 	Timeout: 15 * time.Second,
+	Transport: &http.Transport{
+		Proxy:               http.ProxyFromEnvironment,
+		MaxIdleConns:        512,
+		MaxIdleConnsPerHost: 256,
+		IdleConnTimeout:     90 * time.Second,
+	},
 }
 
 func chk(err error) {
